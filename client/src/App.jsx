@@ -10,23 +10,11 @@ const App = () => {
 
   const navigate = useNavigate();
 
-  // On mount, check if token exists and fetch user profile
+  // On mount, always force manual login by ignoring/clearing the saved token
   useEffect(() => {
-    const fetchUser = async () => {
-      const token = localStorage.getItem('wa_token');
-      if (token) {
-        try {
-          const { data } = await getMe();
-          setCurrentUser(data);
-        } catch (error) {
-          console.error("Token invalid or expired", error);
-          localStorage.removeItem('wa_token');
-          setCurrentUser(null);
-        }
-      }
-      setLoading(false);
-    };
-    fetchUser();
+    localStorage.removeItem('wa_token');
+    setCurrentUser(null);
+    setLoading(false);
   }, []);
 
   const handleAuthSuccess = (data) => {
