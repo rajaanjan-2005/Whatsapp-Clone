@@ -46,55 +46,64 @@ async function seedUsers() {
 }
 
 // ─── Socket.IO Events ────────────────────────────────────────────────────────
-const onlineUsers = new Map(); // userId -> socketId
+const onlineUsers = new Map(); // socket.id -> userId
 
 io.on('connection', (socket) => {
   console.log(`🔌 Socket connected: ${socket.id}`);
 
   // User joins — mark as online
   socket.on('join', ({ userId }) => {
-    onlineUsers.set(userId, socket.id);
-    // Broadcast updated online list to everyone
-    io.emit('online_users', Array.from(onlineUsers.keys()));
-    console.log(`👤 User ${userId} is online`);
+    onlineUsers.set(socket.id, userId);
+    // Broadcast updated unique online list to everyone
+    const uniqueUsers = [...new Set(onlineUsers.values())];
+    io.emit('online_users', uniqueUsers);
+    console.log(`👤 User ${userId} joined. Total online: ${uniqueUsers.length}`);
   });
 
-  // Message relay — save was already done via REST, just forward
+  // Message relay
   socket.on('send_message', (message) => {
     const receiverId =
       typeof message.receiver === 'object'
         ? message.receiver._id
         : message.receiver;
+    const senderId =
+      typeof message.sender === 'object'
+        ? message.sender._id
+        : message.sender;
 
-    const receiverSocketId = onlineUsers.get(receiverId);
-
-    if (receiverSocketId) {
-      // Push to receiver
-      io.to(receiverSocketId).emit('receive_message', message);
+    // Send to ALL sockets belonging to receiver
+    for (const [sId, uId] of onlineUsers.entries()) {
+      if (uId === receiverId) {
+        io.to(sId).emit('receive_message', message);
+      }
     }
-    // Echo back to sender (handles multiple tabs / confirm delivery)
-    socket.emit('receive_message', message);
+    // Echo back to ALL sockets belonging to sender (handles multiple tabs)
+    for (const [sId, uId] of onlineUsers.entries()) {
+      if (uId === senderId) {
+        io.to(sId).emit('receive_message', message);
+      }
+    }
   });
 
-  // Read receipt relay: receiver tells server "I read sender's messages"
-  // Server forwards to sender so their ticks turn blue
+  // Read receipt relay
   socket.on('mark_read', ({ senderId, receiverId }) => {
-    const senderSocketId = onlineUsers.get(senderId);
-    if (senderSocketId) {
-      io.to(senderSocketId).emit('messages_read', { senderId, receiverId });
+    // Forward to ALL sockets belonging to sender
+    for (const [sId, uId] of onlineUsers.entries()) {
+      if (uId === senderId) {
+        io.to(sId).emit('messages_read', { senderId, receiverId });
+      }
     }
   });
 
   // User disconnects
   socket.on('disconnect', () => {
-    for (const [userId, socketId] of onlineUsers.entries()) {
-      if (socketId === socket.id) {
-        onlineUsers.delete(userId);
-        break;
-      }
+    const userId = onlineUsers.get(socket.id);
+    if (userId) {
+      onlineUsers.delete(socket.id);
+      const uniqueUsers = [...new Set(onlineUsers.values())];
+      io.emit('online_users', uniqueUsers);
+      console.log(`❌ User ${userId} disconnected. Total online: ${uniqueUsers.length}`);
     }
-    io.emit('online_users', Array.from(onlineUsers.keys()));
-    console.log(`❌ Socket disconnected: ${socket.id}`);
   });
 });
 
