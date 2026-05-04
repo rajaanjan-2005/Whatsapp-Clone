@@ -11,7 +11,24 @@ A real-time WhatsApp Web clone built with the MERN stack (MongoDB, Express, Reac
 
 ## Prerequisites
 - **Node.js** installed on your machine.
-- **MongoDB** installed and running locally on port 27017 (or update the `.env` file with your Mongo URI).
+- **MongoDB** installed and running locally.
+
+---
+
+## 🗄️ Database Setup (MongoDB)
+
+This project requires MongoDB to store users and messages.
+
+### Option A: Local MongoDB
+1. Download and install [MongoDB Community Server](https://www.mongodb.com/try/download/community).
+2. Start the MongoDB service on your machine (it typically runs on port `27017` by default).
+3. The backend will automatically create a database named `whatsapp-clone` on startup.
+
+### Option B: MongoDB Atlas (Cloud)
+1. Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
+2. Create a database user and whitelist your IP address.
+3. Get your connection string (e.g., `mongodb+srv://<username>:<password>@cluster0.mongodb.net/whatsapp-clone`).
+4. Open the `server/.env` file and replace the `MONGO_URI` with your Atlas connection string.
 
 ---
 
