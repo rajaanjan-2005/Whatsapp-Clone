@@ -23,12 +23,28 @@ const ChatPage = ({ currentUser, onLogout }) => {
       try {
         const { data } = await getUsers();
         setUsers(data);
+
+        // Restore the active chat from sessionStorage if it exists
+        const savedChatId = sessionStorage.getItem('wa_active_chat');
+        if (savedChatId) {
+          const chatToRestore = data.find(u => u._id === savedChatId);
+          if (chatToRestore) setActiveChat(chatToRestore);
+        }
       } catch (err) {
         console.error('Failed to fetch users:', err);
       }
     };
     fetchUsers();
   }, []);
+
+  // ── Save active chat when it changes ──────────────────────────
+  useEffect(() => {
+    if (activeChat) {
+      sessionStorage.setItem('wa_active_chat', activeChat._id);
+    } else {
+      sessionStorage.removeItem('wa_active_chat');
+    }
+  }, [activeChat]);
 
   // ── Fetch messages when active chat changes ───────────────────
   useEffect(() => {
